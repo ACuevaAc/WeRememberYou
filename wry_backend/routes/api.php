@@ -5,10 +5,10 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\FamilyGroupController;
 
-// Rutas Públicas
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/patient/link', [FamilyGroupController::class, 'linkPatientDevice']); // Login del paciente por QR/PIN
+// Rutas Públicas (limitadas por IP para frenar fuerza bruta)
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+Route::post('/patient/link', [FamilyGroupController::class, 'linkPatientDevice'])->middleware('throttle:10,1'); // Login del paciente por QR/PIN
 
 // Rutas Protegidas (Requieren Bearer Token)
 Route::middleware('auth:sanctum')->group(function () {
@@ -19,8 +19,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/groups/join', [FamilyGroupController::class, 'joinGroup']);
     Route::get('/groups/my-groups', [FamilyGroupController::class, 'myGroups']);
 
-    // Rutas del Administrador
-    Route::prefix('admin/users')->group(function () {
+    // Rutas del Administrador (requieren rol 'a')
+    Route::middleware('admin')->prefix('admin/users')->group(function () {
         Route::get('/', [AdminUserController::class, 'index']);
         Route::patch('/{id}/toggle-active', [AdminUserController::class, 'toggleActive']);
         Route::put('/{id}', [AdminUserController::class, 'update']);

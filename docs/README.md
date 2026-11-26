@@ -37,3 +37,7 @@ La tarjeta pasa de `TAREAS` a `EN PROCESO` al empezar. Pasa a `EN REVISION` cuan
 ## Documentación de la API
 
 Los endpoints disponibles, las peticiones y respuestas JSON, los errores y el historial de cambios están en [`docs/api_version.md`](docs/api_version.md). Es la referencia para integrar Flutter con la API. Cada cambio se registra allí y se relaciona con su tarjeta de Trello y su pull request. El mismo documento explica cómo avisar al equipo cuando cambia el contrato de la API.
+
+## Despliegue
+
+La API se despliega en Render con Docker y una base de datos MySQL compatible en TiDB Cloud. Los pasos, las variables de entorno y la resolución de problemas están en [`deploy-render.md`](deploy-render.md).
