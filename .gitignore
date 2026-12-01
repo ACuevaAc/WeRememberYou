@@ -7,3 +7,6 @@
 # Sistema operativo
 .DS_Store
 Thumbs.db
+
+# Playwright MCP artifacts
+.playwright-mcp/

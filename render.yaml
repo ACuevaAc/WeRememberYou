@@ -3,11 +3,11 @@
 # Los valores marcados con `sync: false` se solicitan al crear el blueprint.
 services:
   - type: web
-    name: werememberyou-api
+    name: WeRememberYou
     runtime: docker
     plan: free
     region: frankfurt
-    branch: feature/ui-auth-welcome
+    branch: deploy/render-test
     rootDir: wry_backend
     dockerfilePath: ./Dockerfile
     healthCheckPath: /up

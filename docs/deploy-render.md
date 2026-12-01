@@ -10,7 +10,7 @@ Flutter (local / móvil)  ──HTTPS──>  Render (Docker: Nginx + PHP-FPM)  
 
 - Cuenta de Render creada con GitHub.
 - Cuenta de TiDB Cloud (plan Starter, sin tarjeta).
-- La rama con el código en GitHub (`feature/ui-auth-welcome` o `develop`).
+- La rama con el código en GitHub (`entrega_actividad1`).
 - El `Dockerfile` y `render.yaml` de este repositorio ya subidos.
 
 ## 1. Crear la base de datos en TiDB Cloud
@@ -37,7 +37,7 @@ En Render: **New → Web Service** y conecta el repositorio.
 | Campo | Valor |
 | --- | --- |
 | Name | `werememberyou-api` (determina la URL) |
-| Branch | `feature/ui-auth-welcome` o `develop` |
+| Branch | `entrega_actividad1` |
 | Root Directory | `wry_backend` |
 | Runtime | Docker |
 | Instance Type | Free |
@@ -56,7 +56,7 @@ APP_NAME=WeRememberYou
 APP_ENV=production
 APP_DEBUG=false
 APP_KEY=base64:...
-APP_URL=https://TU-SERVICIO.onrender.com
+APP_URL=https://werememberyou.onrender.com
 APP_LOCALE=es
 APP_FALLBACK_LOCALE=en
 LOG_CHANNEL=stderr
@@ -96,7 +96,7 @@ Notas:
 ## 5. Verificar
 
 ```powershell
-curl.exe -i https://TU-SERVICIO.onrender.com/up
+curl.exe -i https://werememberyou.onrender.com/up
 ```
 
 Debe devolver `200`. La raíz `/` devuelve un JSON con `status: ok`.
@@ -110,7 +110,7 @@ El registro público crea siempre usuarios con rol `u`. Para tener un administra
 1. Regístrate por API:
 
    ```powershell
-   curl.exe -X POST "https://TU-SERVICIO.onrender.com/api/register" `
+   curl.exe -X POST "https://werememberyou.onrender.com/api/register" `
      -H "Content-Type: application/json" `
      -H "Accept: application/json" `
      -d "{\"name\":\"Tu Nombre\",\"email\":\"tu@email.com\",\"password\":\"Clave123\",\"password_confirmation\":\"Clave123\"}"
@@ -126,7 +126,7 @@ El registro público crea siempre usuarios con rol `u`. Para tener un administra
 3. Vuelve a iniciar sesión para obtener un token nuevo:
 
    ```powershell
-   curl.exe -X POST "https://TU-SERVICIO.onrender.com/api/login" `
+   curl.exe -X POST "https://werememberyou.onrender.com/api/login" `
      -H "Content-Type: application/json" `
      -H "Accept: application/json" `
      -d "{\"email\":\"tu@email.com\",\"password\":\"Clave123\"}"
@@ -139,13 +139,13 @@ No uses `php artisan db:seed`: el seeder actual referencia `email_verified_at`, 
 `lib/config/api_config.dart` lee la URL de `API_BASE_URL` y, si no se indica, mantiene los valores locales de siempre:
 
 ```bash
-flutter run --dart-define=API_BASE_URL=https://TU-SERVICIO.onrender.com/api
+flutter run --dart-define=API_BASE_URL=https://werememberyou.onrender.com/api
 ```
 
 Para compilar un APK contra la nube:
 
 ```bash
-flutter build apk --dart-define=API_BASE_URL=https://TU-SERVICIO.onrender.com/api
+flutter build apk --dart-define=API_BASE_URL=https://werememberyou.onrender.com/api
 ```
 
 ## 8. Actualizaciones
