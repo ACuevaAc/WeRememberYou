@@ -18,15 +18,15 @@ Las rutas `/api/admin/*` requieren un token de un usuario con `role = 'a'`. Si e
 
 | Ruta | Cuerpo de la petición | Respuesta correcta | Errores relevantes |
 | --- | --- | --- | --- |
-| `POST /api/register` | `name`, `email`, `password`, `password_confirmation`; `phone` y `role` opcionales | `201`: `message`, `access_token`, `token_type`, `user` | `422` por datos inválidos. `role` admite `u` o `p`; si falta, se usa `u`. |
+| `POST /api/register` | `name`, `email`, `password`, `password_confirmation`; `phone` opcional | `201`: `message`, `access_token`, `token_type`, `user` | `422` por datos inválidos. El rol asignado es siempre `u`. |
 | `POST /api/login` | `email`, `password` | `200`: `message`, `access_token`, `token_type`, `user` | `401` por credenciales incorrectas; `403` si la cuenta está desactivada; `422` por datos inválidos. |
 | `POST /api/logout` | Sin cuerpo | `200`: `message` | `401` sin token válido. |
 | `GET /api/admin/users` | Sin cuerpo | `200`: array de usuarios no administradores | `401` sin token válido; `403` si el usuario no es administrador. No hay paginación ni filtros. |
-| `PATCH /api/admin/users/{id}/toggle-active` | Sin cuerpo | `200`: `message`, `user` | `403` si el usuario no es administrador; `404` si no existe el usuario. |
-| `PUT /api/admin/users/{id}` | Cualquiera de estos campos: `name`, `email`, `phone`, `role` | `200`: `message`, `user` | `403` si el usuario no es administrador; `404` si no existe; `422` si los datos no son válidos. `role` admite `u` o `p`. |
-| `DELETE /api/admin/users/{id}` | Sin cuerpo | `200`: `message` | `403` si el usuario no es administrador; `404` si no existe el usuario. |
+| `PATCH /api/admin/users/{id}/toggle-active` | Sin cuerpo | `200`: `message`, `user` | `403` si el usuario no es administrador o la cuenta objetivo es administradora; `404` si no existe el usuario. |
+| `PUT /api/admin/users/{id}` | Cualquiera de estos campos: `name`, `email`, `phone`, `role` | `200`: `message`, `user` | `403` si el usuario no es administrador o la cuenta objetivo es administradora; `404` si no existe; `422` si los datos no son válidos. `role` admite `u` o `p`. |
+| `DELETE /api/admin/users/{id}` | Sin cuerpo | `200`: `message` | `403` si el usuario no es administrador o la cuenta objetivo es administradora; `404` si no existe el usuario. |
 
-En el registro, `name` y `email` son obligatorios; el email debe ser único. La contraseña debe tener al menos 6 caracteres y coincidir con `password_confirmation`. La respuesta `user` del registro incluye los campos visibles del modelo, como `id`, `name`, `email`, `phone`, `role`, `is_active` y fechas. La respuesta `user` del login es más corta: solo incluye `id`, `name`, `email`, `role` e `is_active`. Ninguna respuesta del modelo muestra `password` ni `remember_token`.
+En el registro, `name` y `email` son obligatorios; el email debe ser único. La contraseña debe tener al menos 6 caracteres y coincidir con `password_confirmation`. La respuesta `user` del registro incluye los campos visibles del modelo, como `id`, `name`, `email`, `phone`, `role`, `is_active` y fechas. La respuesta `user` del login incluye `id`, `name`, `email`, `phone`, `role` e `is_active`. Ninguna respuesta del modelo muestra `password` ni `remember_token`.
 
 Ejemplo de inicio de sesión:
 
@@ -40,10 +40,10 @@ Accept: application/json
 
 ```json
 {
-  "message": "Inicio de sesión exitoso.",
+  "message": "Inicio de sesión correcto.",
   "access_token": "<token>",
   "token_type": "Bearer",
-  "user": {"id": 2, "name": "Josema", "email": "sema@example.com", "role": "u", "is_active": true}
+  "user": {"id": 2, "name": "Josema", "email": "sema@example.com", "phone": null, "role": "u", "is_active": true}
 }
 ```
 

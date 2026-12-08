@@ -14,7 +14,6 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Render (y otros proxies) terminan TLS y reenvían HTTP al contenedor.
         $middleware->trustProxies(at: '*');
 
         $middleware->alias([

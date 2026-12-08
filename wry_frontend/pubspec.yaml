@@ -1,5 +1,5 @@
 name: wry_frontend
-description: "A new Flutter project."
+description: Aplicación de cuidado y seguimiento de pacientes.
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -9,7 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  http: ^1.2.0
+  flutter_localizations:
+    sdk: flutter
   flutter_secure_storage: ^11.2.0
   flutter_slidable: ^3.0.1
   provider: ^6.1.5+1

@@ -32,7 +32,8 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
-    public function groups()
+
+    public function memberships()
     {
         return $this->hasMany(GroupMember::class);
     }

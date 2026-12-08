@@ -1,93 +1,55 @@
-
+import 'dart:async';
 import 'dart:convert';
 
-import 'package:wry_frontend/models/user_model.dart';
-import 'package:wry_frontend/services/auth_service.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:wry_frontend/models/user_model.dart';
+import 'package:wry_frontend/services/api_exception.dart';
+import 'package:wry_frontend/services/auth_service.dart';
 
 class AuthProvider extends ChangeNotifier {
-  bool _isLoading=false;
+  final AuthService _authService = AuthService();
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
+  bool _isLoading = false;
   bool get isLoading => _isLoading;
 
   UserModel? _currentUser;
-  UserModel? get currentUser=> _currentUser;
-  
+  UserModel? get currentUser => _currentUser;
+
   String? _token;
   String? get token => _token;
+
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
 
-  bool get isAuthenticated =>  _token != null;
+  bool get isAuthenticated => _token != null;
+
   String? get role => _currentUser?.role;
 
-  final AuthService _authService= AuthService();
-  final _storage = FlutterSecureStorage();
-
   AuthProvider() {
-    _tryAutoLogin();
+    _restoreSession();
   }
-  
-   Future<bool> login({
-    required String email,
-    required String password,
-  }) async {
+
+  Future<bool> login({required String email, required String password}) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
-   try {
+    try {
       final data = await _authService.login(email: email, password: password);
-     return await _saveSession(data);
-    } on ApiException catch (e) {
-     _errorMessage = e.message;
-     return false;
-    } catch (e) {
-     debugPrint('Error inesperado en login: $e');
-     _errorMessage = 'Ha ocurrido un error inesperado.';
-     return false;
+      return await _saveSession(data);
+    } on ApiException catch (error) {
+      _errorMessage = error.message;
+      return false;
+    } catch (_) {
+      _errorMessage = 'Ha ocurrido un error inesperado.';
+      return false;
     } finally {
-     _isLoading = false;
-     notifyListeners();
+      _isLoading = false;
+      notifyListeners();
     }
   }
-
-  Future<void> logout() async {
-  _token = null;
-  _currentUser = null;
-  _errorMessage = null;
-  notifyListeners();
-
-  await _storage.delete(key: 'token');
-  await _storage.delete(key: 'user_data');
-}
-
-Future<bool> _saveSession(Map<String, dynamic> data) async {
-  final token = data['access_token'];
-  final userJson = data['user'];
-
-  // Validar ANTES de guardar nada.
-  if (token == null || userJson is! Map) {
-    _errorMessage = 'Respuesta del servidor no válida.';
-    return false;
-  }
-
-  _token = token.toString();
-  _currentUser = UserModel.fromJson(Map<String, dynamic>.from(userJson));
-
-  try {
-    await _storage.write(key: 'token', value: _token);
-    await _storage.write(
-      key: 'user_data',
-      value: jsonEncode(_currentUser!.toJson()),
-    );
-  } catch (e) {
-    debugPrint('No se pudo guardar la sesión: $e');
-  }
-
-  return true;
-}
 
   Future<bool> registerUser({
     required String name,
@@ -95,52 +57,108 @@ Future<bool> _saveSession(Map<String, dynamic> data) async {
     required String password,
     required String passwordConfirmation,
     String? phone,
-    }) async {
-    _isLoading=true;
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
 
     try {
-      final responseData=await _authService.registerUser(
+      final data = await _authService.registerUser(
         name: name,
         email: email,
         password: password,
         passwordConfirm: passwordConfirmation,
         phone: phone,
       );
-
-      _isLoading=false;
-
-      if (responseData!=null && responseData['access_token'] != null) {
-        _token= responseData['access_token'];
-        if(responseData['user']!=null) {
-          _currentUser= UserModel.fromJson(responseData['user']);
-        }
-
-        await _storage.write(key: 'token',value: _token);
-        await _storage.write(key: 'user_data',value: jsonEncode(_currentUser!.toJson()));
-
-        notifyListeners();
-        return true;
-      } else {
-        notifyListeners();
-        return false;
-      }
-    } catch (e) {
-      _isLoading=false;
-      notifyListeners();
+      return await _saveSession(data);
+    } on ApiException catch (error) {
+      _errorMessage = error.message;
       return false;
+    } catch (_) {
+      _errorMessage = 'No se pudo completar el registro.';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
-  
-  Future<void> _tryAutoLogin() async{
-    final savedToken= await _storage.read(key: 'token');
-    final savedUserData= await _storage.read(key: 'user_data');
 
-    if(savedToken != null && savedUserData!= null) {
-      _token= savedToken;
-      _currentUser= UserModel.fromJson(jsonDecode(savedUserData));
-      notifyListeners();
+  Future<void> logout() async {
+    final tokenToRevoke = _token;
+
+    _token = null;
+    _currentUser = null;
+    _errorMessage = null;
+    notifyListeners();
+
+    if (tokenToRevoke != null) {
+      unawaited(_authService.logout(tokenToRevoke));
     }
 
+    try {
+      await _storage.delete(key: 'token');
+      await _storage.delete(key: 'user_data');
+    } catch (_) {
+      return;
+    }
+  }
+
+  void clearError() {
+    if (_errorMessage == null) return;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  Future<bool> _saveSession(Map<String, dynamic> data) async {
+    final token = data['access_token'];
+    final userJson = data['user'];
+
+    if (token == null || userJson is! Map) {
+      _errorMessage = 'El servidor devolvió una respuesta no válida.';
+      return false;
+    }
+
+    _token = token.toString();
+    _currentUser = UserModel.fromJson(Map<String, dynamic>.from(userJson));
+
+    await _persistSession();
+    return true;
+  }
+
+  Future<void> _persistSession() async {
+    final token = _token;
+    final user = _currentUser;
+    if (token == null || user == null) return;
+
+    try {
+      await _storage.write(key: 'token', value: token);
+      await _storage.write(key: 'user_data', value: jsonEncode(user.toJson()));
+    } catch (error) {
+      debugPrint('No se pudo guardar la sesión: $error');
+    }
+  }
+
+  Future<void> _restoreSession() async {
+    try {
+      final savedToken = await _storage.read(key: 'token');
+      final savedUser = await _storage.read(key: 'user_data');
+      if (savedToken == null || savedUser == null) return;
+
+      final decoded = jsonDecode(savedUser);
+      if (decoded is! Map) return;
+      if (_token != null) return;
+
+      _token = savedToken;
+      _currentUser = UserModel.fromJson(Map<String, dynamic>.from(decoded));
+      notifyListeners();
+    } catch (error) {
+      debugPrint('No se pudo restaurar la sesión: $error');
+      try {
+        await _storage.delete(key: 'token');
+        await _storage.delete(key: 'user_data');
+      } catch (_) {
+        return;
+      }
+    }
   }
 }

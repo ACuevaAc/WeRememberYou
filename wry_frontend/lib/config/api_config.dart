@@ -1,28 +1,20 @@
 import 'package:flutter/foundation.dart';
 
 class ApiConfig {
-  static const String _pcIp = '192.168.18.121';
+  static const String _override = String.fromEnvironment('API_BASE_URL');
 
-  /// URL de la API en la nube. Se pasa al compilar:
-  /// flutter run --dart-define=API_BASE_URL=https://tu-api.onrender.com/api
-  static const String _cloudBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const String _releaseBaseUrl =
+      'https://werememberyou.onrender.com/api';
 
   static String get baseUrl {
-    if (_cloudBaseUrl.isNotEmpty) {
-      return _cloudBaseUrl;
+    if (_override.isNotEmpty) return _override;
+    if (kReleaseMode) return _releaseBaseUrl;
+    if (kIsWeb) return 'http://localhost:8000/api';
+
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:8000/api';
     }
 
-    if (kIsWeb) {
-      return 'http://localhost:8000/api';
-    }
-
-    switch (defaultTargetPlatform) {
-      case TargetPlatform.android:
-        return 'http://10.0.2.2:8000/api';
-      case TargetPlatform.iOS:
-        return 'http://localhost:8000/api';
-      default:
-        return 'http://$_pcIp:8000/api';
-    }
+    return 'http://localhost:8000/api';
   }
 }

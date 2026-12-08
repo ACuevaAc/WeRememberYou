@@ -1,78 +1,118 @@
+import 'package:flutter/foundation.dart';
 import 'package:wry_frontend/models/user_model.dart';
+import 'package:wry_frontend/services/api_exception.dart';
 import 'package:wry_frontend/services/user_service.dart';
-import 'package:flutter/material.dart';
 
 class UserProvider extends ChangeNotifier {
+  final UserService _userService = UserService();
 
-  final UserService _userService= UserService();
-  List<UserModel> _users=[];
-
+  List<UserModel> _users = const [];
   List<UserModel> get users => _users;
 
-  bool _isLoading=false;
-  bool get isLoading=> _isLoading;
+  bool _isLoading = false;
+  bool get isLoading => _isLoading;
+
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
 
   Future<void> fetchUsers(String token) async {
-    _isLoading=true;
-    _errorMessage= null;
+    if (_isLoading) return;
+
+    _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
 
     try {
-        _users= await  _userService.fetchUsers(token);
-    } catch (e) {
-      _errorMessage=e.toString();
+      _users = await _userService.fetchUsers(token);
+    } on ApiException catch (error) {
+      _errorMessage = error.message;
+    } catch (_) {
+      _errorMessage = 'No se pudo cargar la lista de usuarios.';
     } finally {
-      _isLoading=false;
+      _isLoading = false;
       notifyListeners();
     }
   }
-  Future<bool> togleActive(int id,String token)  async{
+
+  Future<bool> toggleActive(int id, String token) async {
     _errorMessage = null;
     try {
       await _userService.toggleActive(id, token);
-      await fetchUsers(token);
-      return _errorMessage == null;
-    } catch (e) {
-      _errorMessage= e.toString();
-      notifyListeners();
-      return false;
-    }
-  }
-  Future<bool> deleteUser(int id,String token) async {
-    _errorMessage=null;
-    try {
-      await _userService.deleteUser(id, token);
-      _users.removeWhere((user) => user.id==id);
+      _users = _users
+          .map(
+            (user) =>
+                user.id == id ? user.copyWith(isActive: !user.isActive) : user,
+          )
+          .toList(growable: false);
       notifyListeners();
       return true;
-    } catch (e) {
-      _errorMessage=e.toString();
+    } on ApiException catch (error) {
+      _errorMessage = error.message;
+      notifyListeners();
+      return false;
+    } catch (_) {
+      _errorMessage = 'No se pudo actualizar el usuario.';
       notifyListeners();
       return false;
     }
   }
+
+  Future<bool> deleteUser(int id, String token) async {
+    _errorMessage = null;
+    try {
+      await _userService.deleteUser(id, token);
+      _users = _users.where((user) => user.id != id).toList(growable: false);
+      notifyListeners();
+      return true;
+    } on ApiException catch (error) {
+      _errorMessage = error.message;
+      notifyListeners();
+      return false;
+    } catch (_) {
+      _errorMessage = 'No se pudo borrar el usuario.';
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<bool> updateUser({
     required int id,
     required String token,
     required String name,
     required String email,
     required String role,
-    String? phone
+    String? phone,
   }) async {
-    _errorMessage=null;
+    _errorMessage = null;
     try {
-      await _userService.updateUser(id: id, token: token, name: name, email: email, role: role);
-      await fetchUsers(token);
-      return _errorMessage==null;
-    } catch (e) {
-      _errorMessage=e.toString();
+      final updated = await _userService.updateUser(
+        id: id,
+        token: token,
+        name: name,
+        email: email,
+        role: role,
+        phone: phone,
+      );
+      _users = _users
+          .map((user) => user.id == id ? updated : user)
+          .toList(growable: false);
+      notifyListeners();
+      return true;
+    } on ApiException catch (error) {
+      _errorMessage = error.message;
       notifyListeners();
       return false;
-    } 
+    } catch (_) {
+      _errorMessage = 'No se pudo actualizar el usuario.';
+      notifyListeners();
+      return false;
+    }
   }
-  Future<void> activateUser(int id) async {
 
+  void clear() {
+    _users = const [];
+    _errorMessage = null;
+    _isLoading = false;
+    notifyListeners();
   }
 }

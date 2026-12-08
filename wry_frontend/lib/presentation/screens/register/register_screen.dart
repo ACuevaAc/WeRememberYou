@@ -1,259 +1,183 @@
-import 'package:wry_frontend/presentation/screens/dashboard/caregiver_dashboard_screen.dart';
-import 'package:wry_frontend/providers/auth_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:wry_frontend/core/utils/app_navigation.dart';
+import 'package:wry_frontend/core/utils/app_snackbar.dart';
+import 'package:wry_frontend/core/utils/form_validators.dart';
+import 'package:wry_frontend/presentation/screens/login/login_screen.dart';
+import 'package:wry_frontend/providers/auth_provider.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
   @override
-  State<RegisterScreen> createState() => _RegisterScreen();
+  State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-class _RegisterScreen extends State<RegisterScreen> {
-  final _nameController=TextEditingController();
-  final _emailController=TextEditingController();
-  final _passwordController=TextEditingController();
-  final _confirmController=TextEditingController();
-  final _phoneController=TextEditingController();
+class _RegisterScreenState extends State<RegisterScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmController = TextEditingController();
+  bool _isLoading = false;
 
   @override
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
     _passwordController.dispose();
     _confirmController.dispose();
-    _phoneController.dispose();
+    super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-      final authProvider=Provider.of<AuthProvider>(context);
-      final size= MediaQuery.of(context).size;
+  Future<void> _submit() async {
+    if (_isLoading) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
 
-      return Scaffold(
-        body: Stack(
-          children: [
-            _BubbleBackground(),
-            SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24,vertical: 16),
-                child: Column(
-                 children: [
-                  SizedBox(height: size.height*0.05),
-                  _HeaderTitle(),
-                  SizedBox(height: size.height*0.05,),
+    FocusScope.of(context).unfocus();
+    setState(() => _isLoading = true);
 
-                  _CustomTextField(
-                    controller: _nameController,
-                    label: "Nombre completo",
-                    icon: Icons.person
-                  ),
-                  _CustomTextField(
-                    controller: _emailController,
-                    label: "Correo electronico",
-                    icon: Icons.email,
-                  ),
-                  _CustomTextField(
-                    controller: _passwordController,
-                    label: "Contraseña",
-                    icon: Icons.password,
-                    obscureText: true
-                  ),
-                  _CustomTextField(
-                    controller:  _confirmController,
-                    label: "Confirmacion de contraseña",
-                    icon: Icons.password,
-                    obscureText: true
-                  ),
-                  _CustomTextField(
-                    controller: _phoneController,
-                    label: "Numero de telefono",
-                    icon: Icons.phone
-                  ),
-                  authProvider.isLoading ? const CircularProgressIndicator(color: Colors.purple)
-                  : _SubmitButton(onPressed: _listenRegister)
-                 ],
-                )
-            ))
-          ],
-        )
+    final auth = context.read<AuthProvider>();
+    final phone = _phoneController.text.trim();
+    final ok = await auth.registerUser(
+      name: _nameController.text.trim(),
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+      passwordConfirmation: _confirmController.text,
+      phone: phone.isEmpty ? null : phone,
+    );
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (!ok) {
+      AppSnackBar.error(
+        context,
+        auth.errorMessage ?? 'No se pudo completar el registro.',
       );
-  }
-  void _listenRegister() async {
-    final name = _nameController.text.trim();
-    final email = _emailController.text.trim();
-    final password = _passwordController.text.trim();
-    final passwordConfirm = _confirmController.text.trim();
-    final phone= _phoneController.text.trim();
-
-     void _showSnackBar(String message,{bool isError= true}) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(message),
-          backgroundColor: isError? Colors.redAccent : Colors.green,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ));
-       }
-
-    if(name.isEmpty || email.isEmpty || password.isEmpty) {
-      _showSnackBar("Porfavor, rellena los campos obligatorios");
       return;
     }
-    if(password != passwordConfirm) {
-      _showSnackBar("Las contrasenas deben de coincidir");
-      return;
-    }
-    final success= await context.read<AuthProvider>().registerUser(
-      name: name,
-     email: email,
-      password: password,
-       passwordConfirmation: passwordConfirm,
-       phone: phone.isEmpty ? null : phone);
-       if(!mounted) return;
-       if(success) {
-        _showSnackBar("Registrado con exito!",isError: false);
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const CaregiverDashboardScreen()));
-       } else {
-        _showSnackBar("Error en el registro");
-       }
-      
+
+    TextInput.finishAutofillContext();
+    AppSnackBar.success(context, 'Cuenta creada correctamente.');
+    openRoleHome(context, auth.role);
   }
-}
 
-
-class _SubmitButton extends StatelessWidget {
-  final VoidCallback onPressed;
-  const _SubmitButton({required this.onPressed});
-
-  @override
-
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 55,
-      child: ElevatedButton(style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.purple[400],foregroundColor: Colors.white, elevation: 3,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))
-      ),onPressed: onPressed, child: Text("Registrarse",style: TextStyle(fontSize: 18,fontWeight: FontWeight.bold)) )
-    );
-  }
-}
-class _HeaderTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text("Crear cuenta",style: TextStyle(fontWeight: FontWeight.bold,color: Colors.purple[800])),
-        const SizedBox(height: 8,),
-        Text("Registrarse para comenzar",style: TextStyle(
-          fontSize: 16,color: Colors.black54
-        ))
+    final theme = Theme.of(context);
 
-      ],
-    );
-  }
-}
-class _CustomTextField extends StatelessWidget {
-  final TextEditingController controller;
-  final String label;
-  final IconData icon;
-  final bool obscureText;
-  final TextInputType keyboardType;
-
-
-  const _CustomTextField({
-    required this.controller,
-    required this.label,
-    required this.icon,
-    this.obscureText=false,
-    this.keyboardType= TextInputType.text,
-    });
-
-  @override
-  Widget build(BuildContext context){
-    return Container(
-      margin: const EdgeInsets.only(bottom: 18),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.85),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.purple.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0,5)
-          )
-        ]
-      ),
-      child: TextField(
-        controller: controller,
-        obscureText: obscureText,
-        keyboardType: keyboardType,
-        decoration: InputDecoration(
-          labelText: label,
-          prefixIcon: Icon(icon,color: Colors.purple[400]),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide.none
+    return Scaffold(
+      appBar: AppBar(title: const Text('Crear cuenta')),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Form(
+                key: _formKey,
+                child: AutofillGroup(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('Crea tu cuenta', style: theme.textTheme.titleLarge),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Completa los datos para registrarte como cuidador.',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 24),
+                      TextFormField(
+                        controller: _nameController,
+                        decoration: const InputDecoration(
+                          labelText: 'Nombre completo',
+                        ),
+                        textCapitalization: TextCapitalization.words,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.name],
+                        validator: FormValidators.name,
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _emailController,
+                        decoration: const InputDecoration(
+                          labelText: 'Correo electrónico',
+                        ),
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.email],
+                        validator: FormValidators.email,
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _phoneController,
+                        decoration: const InputDecoration(
+                          labelText: 'Teléfono (opcional)',
+                        ),
+                        keyboardType: TextInputType.phone,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.telephoneNumber],
+                        validator: FormValidators.phone,
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _passwordController,
+                        decoration: const InputDecoration(
+                          labelText: 'Contraseña',
+                          helperText: 'Mínimo 6 caracteres',
+                        ),
+                        obscureText: true,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.newPassword],
+                        validator: FormValidators.password,
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _confirmController,
+                        decoration: const InputDecoration(
+                          labelText: 'Confirmar contraseña',
+                        ),
+                        obscureText: true,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [AutofillHints.newPassword],
+                        validator: (value) => FormValidators.confirmPassword(
+                          value,
+                          _passwordController.text,
+                        ),
+                        onFieldSubmitted: (_) => _submit(),
+                      ),
+                      const SizedBox(height: 24),
+                      FilledButton(
+                        onPressed: _isLoading ? null : _submit,
+                        child: _isLoading
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Crear cuenta'),
+                      ),
+                      const SizedBox(height: 12),
+                      TextButton(
+                        onPressed: () =>
+                            openAuthScreen(context, const LoginScreen()),
+                        child: const Text('¿Ya tienes cuenta? Iniciar sesión'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-          filled: true,
-          fillColor: Colors.transparent,
-          contentPadding: const EdgeInsets.symmetric(vertical: 16)
-        )
-      ),
-    );
-  }
-} 
-
-class  _BubbleBackground extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Color(0XFFF3F4F6), Color.fromARGB(255, 231, 197, 240)
-              ]
-            )
-          )
         ),
-        const _PositionedBubble(top: -50, left: -50, size: 180),
-        const _PositionedBubble(top: 200, right: -60, size: 140),
-        const _PositionedBubble(bottom: -40, left: 30, size: 120),
-        const _PositionedBubble(bottom: 150, left: -40, size: 90),
-      ],
-    );
-  }
-}
-class _PositionedBubble extends StatelessWidget {
-  final double? top,bottom,left,right;
-  final double size;
-
-  const _PositionedBubble({
-    this.top,
-    this.bottom,
-    this.left,
-    this.right,
-    required this.size
-  });
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      top: top,
-      left: left,
-      right: right,
-      bottom: bottom,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: Colors.white.withOpacity(0.35)
-        )
-      )
+      ),
     );
   }
 }

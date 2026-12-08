@@ -14,10 +14,9 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:6|confirmed',
-            'phone' => 'nullable|string',
+            'phone' => 'nullable|string|max:20',
         ]);
 
-        // Todo registro público entra obligatoriamente como Cuidador ('u')
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
@@ -30,10 +29,10 @@ class AuthController extends Controller
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
-            'message' => 'Cuidador registrado con éxito.',
+            'message' => 'Cuenta creada.',
             'access_token' => $token,
             'token_type' => 'Bearer',
-            'user' => $user
+            'user' => $user,
         ], 201);
     }
 
@@ -52,29 +51,31 @@ class AuthController extends Controller
 
         if (!$user->is_active) {
             return response()->json([
-                'message' => 'Tu cuenta todavía no ha sido activada por el administrador.'
+                'message' => 'La cuenta está desactivada.',
             ], 403);
         }
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
-            'message' => 'Inicio de sesión exitoso.',
+            'message' => 'Inicio de sesión correcto.',
             'access_token' => $token,
             'token_type' => 'Bearer',
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'phone' => $user->phone,
                 'role' => $user->role,
-                'is_active' => $user->is_active
-            ]
+                'is_active' => $user->is_active,
+            ],
         ], 200);
     }
 
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()->delete();
-        return response()->json(['message' => 'Sesión cerrada correctamente.']);
+        $request->user()->currentAccessToken()?->delete();
+
+        return response()->json(['message' => 'Sesión cerrada.']);
     }
 }

@@ -2,22 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use App\Models\FamilyGroup;
 use App\Models\GroupMember;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class FamilyGroupController extends Controller
 {
-    // 1. El Cuidador Principal crea un Paciente y automáticamente se genera el Grupo Familiar
     public function createPatientAndGroup(Request $request)
     {
-        $caregiver = $request->user();
-
-        if ($caregiver->role !== 'u') {
-            return response()->json(['message' => 'Solo los cuidadores pueden crear perfiles de pacientes.'], 403);
+        if ($request->user()->role !== 'u') {
+            return response()->json([
+                'message' => 'Solo los cuidadores pueden crear pacientes.',
+            ], 403);
         }
 
         $request->validate([
@@ -26,134 +25,144 @@ class FamilyGroupController extends Controller
             'medical_notes' => 'nullable|string',
         ]);
 
-        // Generar credenciales internas y código único para el Paciente
         $inviteCode = strtoupper(Str::random(6));
-        $patientEmail = 'paciente_' . strtolower($inviteCode) . '@werememberyou.local';
+        $patientEmail = 'paciente_'.strtolower($inviteCode).'@werememberyou.local';
 
-        // Crear usuario con rol Paciente ('p')
         $patient = User::create([
             'name' => $request->patient_name,
             'email' => $patientEmail,
             'phone' => $request->patient_phone,
-            'password' => Hash::make($inviteCode), // Su PIN es su clave de vinculación
+            'password' => Hash::make($inviteCode),
             'role' => 'p',
             'is_active' => true,
         ]);
 
-        // Crear el Grupo Familiar
         $group = FamilyGroup::create([
-            'group_name' => 'Grupo de ' . $request->patient_name,
+            'group_name' => 'Grupo de '.$request->patient_name,
             'patient_id' => $patient->id,
             'invite_code' => $inviteCode,
             'patient_phone' => $request->patient_phone,
             'medical_notes' => $request->medical_notes,
         ]);
 
-        // Vincular al cuidador creador como PROPIETARIO (is_owner = true -> ve datos personales)
         GroupMember::create([
             'family_group_id' => $group->id,
-            'user_id' => $caregiver->id,
+            'user_id' => $request->user()->id,
             'is_owner' => true,
         ]);
 
         return response()->json([
-            'message' => 'Paciente y Grupo Familiar creados con éxito.',
-            'invite_code' => $inviteCode, // Código QR / PIN para invitar familiares o vincular tablet del paciente
+            'message' => 'Paciente y grupo familiar creados.',
+            'invite_code' => $inviteCode,
             'group' => $group,
-            'patient' => $patient
+            'patient' => $patient,
         ], 201);
     }
 
-    // 2. Unirse a un Grupo Familiar existente usando el código PIN/QR (Cuidador Invitado)
     public function joinGroup(Request $request)
     {
-        $caregiver = $request->user();
+        if ($request->user()->role !== 'u') {
+            return response()->json([
+                'message' => 'Solo los cuidadores pueden unirse a un grupo.',
+            ], 403);
+        }
+
+        $request->merge([
+            'invite_code' => strtoupper((string) $request->input('invite_code')),
+        ]);
 
         $request->validate([
             'invite_code' => 'required|string|exists:family_groups,invite_code',
         ]);
 
-        $group = FamilyGroup::where('invite_code', strtoupper($request->invite_code))->first();
+        $group = FamilyGroup::where(
+            'invite_code',
+            $request->input('invite_code')
+        )->firstOrFail();
 
-        // Comprobar si ya pertenece al grupo
         $exists = GroupMember::where('family_group_id', $group->id)
-            ->where('user_id', $caregiver->id)
+            ->where('user_id', $request->user()->id)
             ->exists();
 
         if ($exists) {
-            return response()->json(['message' => 'Ya perteneces a este grupo familiar.'], 400);
+            return response()->json([
+                'message' => 'Ya perteneces a este grupo.',
+            ], 400);
         }
 
-        // Añadir como Cuidador Invitado (is_owner = false -> SIN acceso a datos sensibles RGPD)
         GroupMember::create([
             'family_group_id' => $group->id,
-            'user_id' => $caregiver->id,
+            'user_id' => $request->user()->id,
             'is_owner' => false,
         ]);
 
         return response()->json([
-            'message' => 'Te has unido al grupo familiar correctamente.',
-            'group_name' => $group->group_name
+            'message' => 'Te has unido al grupo.',
+            'group_name' => $group->group_name,
         ], 200);
     }
 
-    // 3. Vincular dispositivo del Paciente mediante el PIN/QR (Devuelve Token del Paciente)
     public function linkPatientDevice(Request $request)
     {
+        $request->merge([
+            'invite_code' => strtoupper((string) $request->input('invite_code')),
+        ]);
+
         $request->validate([
             'invite_code' => 'required|string|exists:family_groups,invite_code',
         ]);
 
-        $group = FamilyGroup::where('invite_code', strtoupper($request->invite_code))->first();
-        $patient = User::findOrFail($group->patient_id);
+        $group = FamilyGroup::where(
+            'invite_code',
+            $request->input('invite_code')
+        )->firstOrFail();
 
+        $patient = User::findOrFail($group->patient_id);
         $token = $patient->createToken('patient_device_token')->plainTextToken;
 
         return response()->json([
-            'message' => 'Dispositivo vinculado al perfil del paciente.',
+            'message' => 'Dispositivo vinculado.',
             'access_token' => $token,
             'token_type' => 'Bearer',
-            'user' => $patient
+            'user' => $patient,
         ], 200);
     }
 
-    // 4. Listar mis grupos y aplicar FILTRO DE PROTECCIÓN DE DATOS (RGPD)
     public function myGroups(Request $request)
     {
-        $user = $request->user();
-        $memberships = GroupMember::with(['group.patient'])->where('user_id', $user->id)->get();
+        $memberships = GroupMember::with(['group.patient'])
+            ->where('user_id', $request->user()->id)
+            ->get();
 
         $result = $memberships->map(function ($membership) {
             $group = $membership->group;
             $patient = $group->patient;
 
-            // Si es el Cuidador Principal (owner), devolvemos todos los datos personales
             if ($membership->is_owner) {
                 return [
                     'group_id' => $group->id,
                     'group_name' => $group->group_name,
                     'invite_code' => $group->invite_code,
-                    'role_in_group' => 'Propietario (Acceso Total)',
+                    'role_in_group' => 'Propietario',
                     'patient' => [
                         'id' => $patient->id,
                         'name' => $patient->name,
                         'phone' => $group->patient_phone,
                         'medical_notes' => $group->medical_notes,
-                    ]
+                    ],
                 ];
             }
 
-            // Si es Cuidador Invitado, OCULTAMOS los datos personales sensibles (RGPD)
             return [
                 'group_id' => $group->id,
                 'group_name' => $group->group_name,
-                'role_in_group' => 'Familiar Invitado (Datos protegidos)',
+                'role_in_group' => 'Invitado',
                 'patient' => [
                     'id' => $patient->id,
-                    'name' => $patient->name, // Solo ve el nombre para identificarlo
-                    'phone' => 'Oculto por protección de datos',
-                    'medical_notes' => 'Oculto por protección de datos',
-                ]
+                    'name' => $patient->name,
+                    'phone' => null,
+                    'medical_notes' => null,
+                ],
             ];
         });
 
