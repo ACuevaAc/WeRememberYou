@@ -15,7 +15,7 @@ class UserProvider extends ChangeNotifier {
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
 
-  Future<void> fetchUsers(String token) async {
+  Future<void> fetchUsers() async {
     if (_isLoading) return;
 
     _isLoading = true;
@@ -23,7 +23,7 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _users = await _userService.fetchUsers(token);
+      _users = await _userService.fetchUsers();
     } on ApiException catch (error) {
       _errorMessage = error.message;
     } catch (_) {
@@ -34,10 +34,10 @@ class UserProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> toggleActive(int id, String token) async {
+  Future<bool> toggleActive(int id) async {
     _errorMessage = null;
     try {
-      await _userService.toggleActive(id, token);
+      await _userService.toggleActive(id);
       _users = _users
           .map(
             (user) =>
@@ -57,10 +57,10 @@ class UserProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> deleteUser(int id, String token) async {
+  Future<bool> deleteUser(int id) async {
     _errorMessage = null;
     try {
-      await _userService.deleteUser(id, token);
+      await _userService.deleteUser(id);
       _users = _users.where((user) => user.id != id).toList(growable: false);
       notifyListeners();
       return true;
@@ -77,7 +77,6 @@ class UserProvider extends ChangeNotifier {
 
   Future<bool> updateUser({
     required int id,
-    required String token,
     required String name,
     required String email,
     required String role,
@@ -87,7 +86,6 @@ class UserProvider extends ChangeNotifier {
     try {
       final updated = await _userService.updateUser(
         id: id,
-        token: token,
         name: name,
         email: email,
         role: role,

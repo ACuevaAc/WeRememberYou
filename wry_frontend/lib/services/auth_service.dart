@@ -42,12 +42,9 @@ class AuthService {
     }
   }
 
-  Future<void> logout(String token) async {
+  Future<void> logout() async {
     try {
-      await ApiClient.dio.post(
-        '/logout',
-        options: ApiClient.authOptions(token),
-      );
+      await ApiClient.dio.post('/logout');
     } on DioException {
       return;
     }

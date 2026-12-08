@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wry_frontend/features/patient_link/screens/patient_link_screen.dart';
 import 'package:wry_frontend/presentation/screens/login/login_screen.dart';
 import 'package:wry_frontend/presentation/screens/register/register_screen.dart';
 
@@ -59,6 +60,13 @@ class WelcomeScreen extends StatelessWidget {
                   OutlinedButton(
                     onPressed: () => _open(context, const RegisterScreen()),
                     child: const Text('Crear cuenta'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextButton.icon(
+                    onPressed: () =>
+                        _open(context, const PatientLinkScreen()),
+                    icon: const Icon(Icons.qr_code_2),
+                    label: const Text('Vincular dispositivo del paciente'),
                   ),
                 ],
               ),

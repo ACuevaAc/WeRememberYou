@@ -51,7 +51,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
     if (_sessionExpired && mounted) setState(() => _sessionExpired = false);
 
     final provider = context.read<UserProvider>();
-    await provider.fetchUsers(token);
+    await provider.fetchUsers();
 
     if (!mounted) return;
     if (provider.errorMessage != null && provider.users.isNotEmpty) {
@@ -92,7 +92,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
 
     final provider = context.read<UserProvider>();
     setState(() => _busyUserId = user.id);
-    final ok = await provider.toggleActive(user.id, token);
+    final ok = await provider.toggleActive(user.id);
     if (!mounted) return;
     setState(() => _busyUserId = null);
 
@@ -138,7 +138,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
 
     final provider = context.read<UserProvider>();
     setState(() => _busyUserId = user.id);
-    final ok = await provider.deleteUser(user.id, token);
+    final ok = await provider.deleteUser(user.id);
     if (!mounted) return;
     setState(() => _busyUserId = null);
 
@@ -168,7 +168,6 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
     setState(() => _busyUserId = user.id);
     final ok = await provider.updateUser(
       id: user.id,
-      token: token,
       name: result.name,
       email: result.email,
       role: result.role,

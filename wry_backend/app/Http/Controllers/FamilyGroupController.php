@@ -6,6 +6,7 @@ use App\Models\FamilyGroup;
 use App\Models\GroupMember;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -28,28 +29,32 @@ class FamilyGroupController extends Controller
         $inviteCode = strtoupper(Str::random(6));
         $patientEmail = 'paciente_'.strtolower($inviteCode).'@werememberyou.local';
 
-        $patient = User::create([
-            'name' => $request->patient_name,
-            'email' => $patientEmail,
-            'phone' => $request->patient_phone,
-            'password' => Hash::make($inviteCode),
-            'role' => 'p',
-            'is_active' => true,
-        ]);
+        [$patient, $group] = DB::transaction(function () use ($request, $inviteCode, $patientEmail) {
+            $patient = User::create([
+                'name' => $request->patient_name,
+                'email' => $patientEmail,
+                'phone' => $request->patient_phone,
+                'password' => Hash::make($inviteCode),
+                'role' => 'p',
+                'is_active' => true,
+            ]);
 
-        $group = FamilyGroup::create([
-            'group_name' => 'Grupo de '.$request->patient_name,
-            'patient_id' => $patient->id,
-            'invite_code' => $inviteCode,
-            'patient_phone' => $request->patient_phone,
-            'medical_notes' => $request->medical_notes,
-        ]);
+            $group = FamilyGroup::create([
+                'group_name' => 'Grupo de '.$request->patient_name,
+                'patient_id' => $patient->id,
+                'invite_code' => $inviteCode,
+                'patient_phone' => $request->patient_phone,
+                'medical_notes' => $request->medical_notes,
+            ]);
 
-        GroupMember::create([
-            'family_group_id' => $group->id,
-            'user_id' => $request->user()->id,
-            'is_owner' => true,
-        ]);
+            GroupMember::create([
+                'family_group_id' => $group->id,
+                'user_id' => $request->user()->id,
+                'is_owner' => true,
+            ]);
+
+            return [$patient, $group];
+        });
 
         return response()->json([
             'message' => 'Paciente y grupo familiar creados.',
@@ -118,6 +123,13 @@ class FamilyGroupController extends Controller
         )->firstOrFail();
 
         $patient = User::findOrFail($group->patient_id);
+
+        if (! $patient->is_active) {
+            return response()->json([
+                'message' => 'El paciente está desactivado.',
+            ], 403);
+        }
+
         $token = $patient->createToken('patient_device_token')->plainTextToken;
 
         return response()->json([

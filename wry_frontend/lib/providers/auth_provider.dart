@@ -1,9 +1,9 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:wry_frontend/models/user_model.dart';
+import 'package:wry_frontend/services/api_client.dart';
 import 'package:wry_frontend/services/api_exception.dart';
 import 'package:wry_frontend/services/auth_service.dart';
 
@@ -13,6 +13,9 @@ class AuthProvider extends ChangeNotifier {
 
   bool _isLoading = false;
   bool get isLoading => _isLoading;
+
+  bool _isInitialized = false;
+  bool get isInitialized => _isInitialized;
 
   UserModel? _currentUser;
   UserModel? get currentUser => _currentUser;
@@ -85,6 +88,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> logout() async {
     final tokenToRevoke = _token;
+    ApiClient.token = tokenToRevoke;
 
     _token = null;
     _currentUser = null;
@@ -92,7 +96,11 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     if (tokenToRevoke != null) {
-      unawaited(_authService.logout(tokenToRevoke));
+      await _authService.logout();
+    }
+
+    if (ApiClient.token == tokenToRevoke) {
+      ApiClient.token = null;
     }
 
     try {
@@ -101,6 +109,10 @@ class AuthProvider extends ChangeNotifier {
     } catch (_) {
       return;
     }
+  }
+
+  Future<bool> establishSession(Map<String, dynamic> data) async {
+    return _saveSession(data);
   }
 
   void clearError() {
@@ -119,6 +131,7 @@ class AuthProvider extends ChangeNotifier {
     }
 
     _token = token.toString();
+    ApiClient.token = _token;
     _currentUser = UserModel.fromJson(Map<String, dynamic>.from(userJson));
 
     await _persistSession();
@@ -142,15 +155,14 @@ class AuthProvider extends ChangeNotifier {
     try {
       final savedToken = await _storage.read(key: 'token');
       final savedUser = await _storage.read(key: 'user_data');
-      if (savedToken == null || savedUser == null) return;
-
-      final decoded = jsonDecode(savedUser);
-      if (decoded is! Map) return;
-      if (_token != null) return;
-
-      _token = savedToken;
-      _currentUser = UserModel.fromJson(Map<String, dynamic>.from(decoded));
-      notifyListeners();
+      if (savedToken != null && savedUser != null) {
+        final decoded = jsonDecode(savedUser);
+        if (decoded is Map && _token == null) {
+          _token = savedToken;
+          ApiClient.token = savedToken;
+          _currentUser = UserModel.fromJson(Map<String, dynamic>.from(decoded));
+        }
+      }
     } catch (error) {
       debugPrint('No se pudo restaurar la sesión: $error');
       try {
@@ -159,6 +171,9 @@ class AuthProvider extends ChangeNotifier {
       } catch (_) {
         return;
       }
+    } finally {
+      _isInitialized = true;
+      notifyListeners();
     }
   }
 }

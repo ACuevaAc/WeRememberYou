@@ -14,6 +14,8 @@ class DashboardScaffold extends StatelessWidget {
   final ValueChanged<int> onIndexChanged;
   final VoidCallback onLogout;
   final Widget body;
+  final Widget? floatingActionButton;
+  final Widget? banner;
 
   const DashboardScaffold({
     required this.title,
@@ -22,6 +24,8 @@ class DashboardScaffold extends StatelessWidget {
     required this.onIndexChanged,
     required this.onLogout,
     required this.body,
+    this.floatingActionButton,
+    this.banner,
     super.key,
   });
 
@@ -42,6 +46,7 @@ class DashboardScaffold extends StatelessWidget {
               ),
             ],
           ),
+          floatingActionButton: floatingActionButton,
           body: wide
               ? Row(
                   children: [
@@ -58,10 +63,10 @@ class DashboardScaffold extends StatelessWidget {
                       ],
                     ),
                     const VerticalDivider(width: 1),
-                    Expanded(child: body),
+                    Expanded(child: _withBanner(body)),
                   ],
                 )
-              : body,
+              : _withBanner(body),
           bottomNavigationBar: wide
               ? null
               : NavigationBar(
@@ -77,6 +82,13 @@ class DashboardScaffold extends StatelessWidget {
                 ),
         );
       },
+    );
+  }
+
+  Widget _withBanner(Widget child) {
+    if (banner == null) return child;
+    return Column(
+      children: [banner!, Expanded(child: child)],
     );
   }
 }

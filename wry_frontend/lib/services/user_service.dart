@@ -4,12 +4,9 @@ import 'package:wry_frontend/services/api_client.dart';
 import 'package:wry_frontend/services/api_exception.dart';
 
 class UserService {
-  Future<List<UserModel>> fetchUsers(String token) async {
+  Future<List<UserModel>> fetchUsers() async {
     try {
-      final response = await ApiClient.dio.get(
-        '/admin/users',
-        options: ApiClient.authOptions(token),
-      );
+      final response = await ApiClient.dio.get('/admin/users');
 
       final data = response.data;
       if (data is! List) return const [];
@@ -23,23 +20,17 @@ class UserService {
     }
   }
 
-  Future<void> toggleActive(int id, String token) async {
+  Future<void> toggleActive(int id) async {
     try {
-      await ApiClient.dio.patch(
-        '/admin/users/$id/toggle-active',
-        options: ApiClient.authOptions(token),
-      );
+      await ApiClient.dio.patch('/admin/users/$id/toggle-active');
     } on DioException catch (error) {
       throw ApiException.fromDio(error);
     }
   }
 
-  Future<void> deleteUser(int id, String token) async {
+  Future<void> deleteUser(int id) async {
     try {
-      await ApiClient.dio.delete(
-        '/admin/users/$id',
-        options: ApiClient.authOptions(token),
-      );
+      await ApiClient.dio.delete('/admin/users/$id');
     } on DioException catch (error) {
       throw ApiException.fromDio(error);
     }
@@ -47,7 +38,6 @@ class UserService {
 
   Future<UserModel> updateUser({
     required int id,
-    required String token,
     required String name,
     required String email,
     required String role,
@@ -56,7 +46,6 @@ class UserService {
     try {
       final response = await ApiClient.dio.put(
         '/admin/users/$id',
-        options: ApiClient.authOptions(token),
         data: {'name': name, 'email': email, 'phone': phone, 'role': role},
       );
 

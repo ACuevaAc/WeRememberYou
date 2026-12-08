@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:wry_frontend/core/utils/session_actions.dart';
+import 'package:wry_frontend/features/family_groups/screens/family_groups_screen.dart';
 import 'package:wry_frontend/presentation/widgets/dashboard_scaffold.dart';
 import 'package:wry_frontend/presentation/widgets/profile_view.dart';
 import 'package:wry_frontend/providers/auth_provider.dart';
@@ -39,7 +40,7 @@ class _CaregiverDashboardScreenState extends State<CaregiverDashboardScreen> {
         onOpenProfile: () => _select(3),
       ),
       const _ConsultationsPage(),
-      const _PatientsPage(),
+      const FamilyGroupsScreen(),
       ProfileView(user: user),
     ];
 
@@ -130,16 +131,3 @@ class _ConsultationsPage extends StatelessWidget {
   }
 }
 
-class _PatientsPage extends StatelessWidget {
-  const _PatientsPage();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Text(
-        'No hay pacientes vinculados.',
-        style: Theme.of(context).textTheme.bodyMedium,
-      ),
-    );
-  }
-}

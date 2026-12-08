@@ -1,7 +1,20 @@
 import 'package:dio/dio.dart';
 import 'package:wry_frontend/config/api_config.dart';
 
+class AuthInterceptor extends Interceptor {
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    final token = ApiClient.token;
+    if (token != null) {
+      options.headers['Authorization'] = 'Bearer $token';
+    }
+    handler.next(options);
+  }
+}
+
 abstract final class ApiClient {
+  static String? token;
+
   static final Dio dio = Dio(
     BaseOptions(
       baseUrl: ApiConfig.baseUrl,
@@ -13,11 +26,7 @@ abstract final class ApiClient {
         'Content-Type': 'application/json',
       },
     ),
-  );
-
-  static Options authOptions(String token) {
-    return Options(headers: {'Authorization': 'Bearer $token'});
-  }
+  )..interceptors.add(AuthInterceptor());
 
   static Future<void> warmUp() async {
     try {
