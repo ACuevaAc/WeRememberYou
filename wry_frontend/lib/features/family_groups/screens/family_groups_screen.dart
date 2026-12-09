@@ -8,6 +8,7 @@ import 'package:wry_frontend/features/family_groups/provider/active_patient_prov
 import 'package:wry_frontend/features/family_groups/provider/family_groups_provider.dart';
 import 'package:wry_frontend/features/family_groups/screens/create_patient_screen.dart';
 import 'package:wry_frontend/features/family_groups/screens/join_group_screen.dart';
+import 'package:wry_frontend/features/tasks/screens/patient_tasks_screen.dart';
 import 'package:wry_frontend/presentation/widgets/active_badge.dart';
 import 'package:wry_frontend/presentation/widgets/empty_state.dart';
 import 'package:wry_frontend/presentation/widgets/loading_state.dart';
@@ -50,6 +51,19 @@ class _FamilyGroupsScreenState extends State<FamilyGroupsScreen> {
   void _select(FamilyGroup group) {
     context.read<ActivePatientProvider>().selectFromGroup(group);
     AppSnackBar.success(context, 'Paciente activo: ${group.patient.name}');
+  }
+
+  void _openTasks(FamilyGroup group) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PatientTasksScreen(
+          groupId: group.id,
+          patientId: group.patient.id,
+          patientName: group.patient.name,
+        ),
+      ),
+    );
   }
 
   void _showCode(FamilyGroup group) {
@@ -163,6 +177,7 @@ class _FamilyGroupsScreenState extends State<FamilyGroupsScreen> {
             group: group,
             isActive: group.id == activeGroupId,
             onTap: () => _select(group),
+            onOpenTasks: () => _openTasks(group),
             onShowCode: group.isOwner ? () => _showCode(group) : null,
           );
         },
@@ -175,12 +190,14 @@ class _GroupCard extends StatelessWidget {
   final FamilyGroup group;
   final bool isActive;
   final VoidCallback onTap;
+  final VoidCallback onOpenTasks;
   final VoidCallback? onShowCode;
 
   const _GroupCard({
     required this.group,
     required this.isActive,
     required this.onTap,
+    required this.onOpenTasks,
     this.onShowCode,
   });
 
@@ -226,14 +243,22 @@ class _GroupCard extends StatelessWidget {
               Text(
                 'Notas: ${group.patient.medicalNotes ?? 'Oculto por protección de datos'}',
               ),
-              if (onShowCode != null) ...[
-                const SizedBox(height: 4),
-                TextButton.icon(
-                  onPressed: onShowCode,
-                  icon: const Icon(Icons.qr_code),
-                  label: const Text('PIN / QR para invitar'),
-                ),
-              ],
+              const SizedBox(height: 4),
+              Wrap(
+                children: [
+                  TextButton.icon(
+                    onPressed: onOpenTasks,
+                    icon: const Icon(Icons.assignment_outlined),
+                    label: const Text('Tareas'),
+                  ),
+                  if (onShowCode != null)
+                    TextButton.icon(
+                      onPressed: onShowCode,
+                      icon: const Icon(Icons.qr_code),
+                      label: const Text('PIN / QR'),
+                    ),
+                ],
+              ),
             ],
           ),
         ),

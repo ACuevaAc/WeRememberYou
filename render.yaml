@@ -7,7 +7,7 @@ services:
     runtime: docker
     plan: free
     region: frankfurt
-    branch: feature/ui-auth-welcome
+    branch: feature/ui-group-paciente
     rootDir: wry_backend
     dockerfilePath: ./Dockerfile
     healthCheckPath: /up

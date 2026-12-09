@@ -10,7 +10,7 @@ Flutter (local / móvil)  ──HTTPS──>  Render (Docker: Nginx + PHP-FPM)  
 
 - Cuenta de Render creada con GitHub.
 - Cuenta de TiDB Cloud (plan Starter, sin tarjeta).
-- La rama con el código en GitHub (`feature/ui-auth-welcome` o `develop`).
+- La rama con el código en GitHub (`feature/ui-group-paciente`).
 - El `Dockerfile` y `render.yaml` de este repositorio ya subidos.
 
 ## 1. Crear la base de datos en TiDB Cloud
@@ -37,7 +37,7 @@ En Render: **New → Web Service** y conecta el repositorio.
 | Campo | Valor |
 | --- | --- |
 | Name | `werememberyou-api` (determina la URL) |
-| Branch | `feature/ui-auth-welcome` o `develop` |
+| Branch | `feature/ui-group-paciente` |
 | Root Directory | `wry_backend` |
 | Runtime | Docker |
 | Instance Type | Free |
@@ -46,6 +46,18 @@ En Render: **New → Web Service** y conecta el repositorio.
 Si Render no detecta el Dockerfile, en **Settings** pon **Dockerfile Path** a `./Dockerfile` (relativo a `wry_backend`).
 
 > Alternativa: con `render.yaml` en la raíz del repo puedes crear todo desde **New → Blueprint**. Los valores marcados con `sync: false` se piden al crear el blueprint.
+
+### Cambiar la rama de despliegue
+
+Cuando el trabajo pase a otra rama:
+
+1. En Render, abre el servicio **werememberyou-api**.
+2. Ve a **Settings → Build & Deploy → Branch** y escribe la nueva rama.
+3. Guarda los cambios. Render redespliega la rama nueva.
+4. Actualiza `branch` en `render.yaml` y en esta guía para que coincidan.
+5. Haz push de las migraciones en esa rama. `AUTORUN_ENABLED=true` las aplica al arrancar.
+
+Si la rama configurada en Render no coincide con la que subes, el push no despliega y las tablas nuevas no se crean. Tras cada despliegue comprueba `/up` y crea una tarea de prueba.
 
 ## 3. Variables de entorno
 

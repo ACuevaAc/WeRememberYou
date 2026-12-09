@@ -13,6 +13,12 @@
 | POST | `/api/groups/join` | Token cuidador | Une al cuidador a un grupo con un `invite_code`. |
 | GET | `/api/groups/my-groups` | Token cuidador | Lista los grupos del cuidador con el filtro RGPD. |
 | POST | `/api/patient/link` | Público | Vincula el dispositivo del paciente con un `invite_code` y devuelve su token. |
+| GET | `/api/task-templates` | Token | Lista las plantillas de tareas. |
+| GET | `/api/groups/{group}/patients/{patient}/tasks` | Token miembro | Lista las tareas del paciente en el grupo. |
+| POST | `/api/groups/{group}/patients/{patient}/tasks` | Token miembro | Crea una tarea (plantilla o test) para el paciente. |
+| DELETE | `/api/tasks/{task}` | Token creador/propietario | Elimina una tarea. |
+| GET | `/api/patient/tasks` | Token paciente | Lista las tareas del paciente vinculado. |
+| POST | `/api/tasks/{task}/executions` | Token paciente | Registra una tarea como hecha u omitida. |
 
 
 Las rutas `/api/admin/*` requieren un token de un usuario con `role = 'a'`. Si el token es válido pero el usuario no es administrador, la API responde `403` con `message`. Las rutas de `/api/groups/*` requieren el token de un usuario con `role = 'u'`; pacientes y administradores reciben `403`. Los endpoints públicos `/api/register`, `/api/login` y `/api/patient/link` aceptan como máximo 10 peticiones por minuto e IP; al superar el límite devuelven `429`.
@@ -39,6 +45,12 @@ Un cuidador (`role = 'u'`) crea un paciente (`role = 'p'`) y automáticamente se
 | `POST /api/groups/join` | `invite_code` | `200`: `message`, `group_name` | `401` sin token; `403` si el usuario no es cuidador; `400` si ya pertenece al grupo; `422` si el código no existe. |
 | `GET /api/groups/my-groups` | Sin cuerpo | `200`: array de grupos (`group_id`, `group_name`, `role_in_group`, `patient`); `invite_code` solo para el propietario | `401` sin token. |
 | `POST /api/patient/link` | `invite_code` | `200`: `message`, `access_token`, `token_type`, `user` (rol `p`) | `403` si el paciente está desactivado; `422` si el código no existe; `429` por límite de peticiones. |
+| `GET /api/task-templates` | Sin cuerpo | `200`: array de plantillas (`id`, `title`, `category`, `instructions`, `duration_minutes`) | `401` sin token. |
+| `GET /api/groups/{group}/patients/{patient}/tasks` | Sin cuerpo | `200`: array de tareas con `options` y `latest_execution` | `401` sin token; `403` si no es miembro; `404` si el paciente no es del grupo. |
+| `POST /api/groups/{group}/patients/{patient}/tasks` | `type`; si `template`: `template_id`; si `quiz`: `title`, `category`, `options` (2-4, una correcta), `image_base64` e `instructions` opcionales | `201`: tarea creada | `401` sin token; `403` si no es miembro; `422` por datos inválidos. |
+| `DELETE /api/tasks/{task}` | Sin cuerpo | `200`: `message` | `401` sin token; `403` si no es creador ni propietario. |
+| `GET /api/patient/tasks` | Sin cuerpo | `200`: array de tareas del paciente | `401` sin token. |
+| `POST /api/tasks/{task}/executions` | `status` (`done`/`skipped`); `answered_option_id` en tests hechos | `201`: ejecución | `401` sin token; `403` si la tarea es de otro paciente; `422` por datos inválidos. |
 
 En el registro, `name` y `email` son obligatorios; el email debe ser único. La contraseña debe tener al menos 6 caracteres y coincidir con `password_confirmation`. La respuesta `user` del registro incluye los campos visibles del modelo, como `id`, `name`, `email`, `phone`, `role`, `is_active` y fechas. La respuesta `user` del login incluye `id`, `name`, `email`, `phone`, `role` e `is_active`. Ninguna respuesta del modelo muestra `password` ni `remember_token`.
 

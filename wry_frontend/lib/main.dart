@@ -7,6 +7,9 @@ import 'package:wry_frontend/core/theme/app_theme.dart';
 import 'package:wry_frontend/features/family_groups/provider/active_patient_provider.dart';
 import 'package:wry_frontend/features/family_groups/provider/family_groups_provider.dart';
 import 'package:wry_frontend/features/patient_link/provider/patient_link_provider.dart';
+import 'package:wry_frontend/features/tasks/provider/patient_day_provider.dart';
+import 'package:wry_frontend/features/tasks/provider/patient_tasks_provider.dart';
+import 'package:wry_frontend/features/tasks/provider/task_templates_provider.dart';
 import 'package:wry_frontend/presentation/screens/welcome/welcome_screen.dart';
 import 'package:wry_frontend/providers/auth_provider.dart';
 import 'package:wry_frontend/providers/user_provider.dart';
@@ -31,6 +34,9 @@ class AppProviders extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => FamilyGroupsProvider()),
         ChangeNotifierProvider(create: (_) => ActivePatientProvider()),
         ChangeNotifierProvider(create: (_) => PatientLinkProvider()),
+        ChangeNotifierProvider(create: (_) => TaskTemplatesProvider()),
+        ChangeNotifierProvider(create: (_) => PatientTasksProvider()),
+        ChangeNotifierProvider(create: (_) => PatientDayProvider()),
       ],
       child: const MainApp(),
     );

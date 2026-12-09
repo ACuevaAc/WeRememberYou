@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:wry_frontend/core/utils/session_actions.dart';
+import 'package:wry_frontend/features/tasks/screens/patient_tasks_view.dart';
 import 'package:wry_frontend/presentation/widgets/dashboard_scaffold.dart';
 import 'package:wry_frontend/presentation/widgets/profile_view.dart';
 import 'package:wry_frontend/providers/auth_provider.dart';
@@ -17,6 +18,7 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
 
   static const _tabs = [
     DashboardTab(icon: Icons.home_outlined, label: 'Inicio'),
+    DashboardTab(icon: Icons.assignment_outlined, label: 'Tareas'),
     DashboardTab(icon: Icons.photo_library_outlined, label: 'Recuerdos'),
     DashboardTab(icon: Icons.person_outline, label: 'Perfil'),
   ];
@@ -32,8 +34,10 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
     final pages = [
       _PatientHomePage(
         name: user?.name ?? 'Paciente',
-        onOpenMemories: () => _select(1),
+        onOpenTasks: () => _select(1),
+        onOpenMemories: () => _select(2),
       ),
+      const PatientTasksView(),
       const _MemoriesPage(),
       ProfileView(user: user),
     ];
@@ -51,9 +55,14 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
 
 class _PatientHomePage extends StatelessWidget {
   final String name;
+  final VoidCallback onOpenTasks;
   final VoidCallback onOpenMemories;
 
-  const _PatientHomePage({required this.name, required this.onOpenMemories});
+  const _PatientHomePage({
+    required this.name,
+    required this.onOpenTasks,
+    required this.onOpenMemories,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +79,16 @@ class _PatientHomePage extends StatelessWidget {
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 24),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.assignment_outlined),
+            title: const Text('Mis tareas'),
+            subtitle: const Text('Mira y haz tus tareas del día.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: onOpenTasks,
+          ),
+        ),
+        const SizedBox(height: 12),
         Card(
           child: ListTile(
             leading: const Icon(Icons.photo_library_outlined),
