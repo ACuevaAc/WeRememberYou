@@ -238,10 +238,10 @@ class _GroupCard extends StatelessWidget {
               Text(group.roleInGroup),
               const SizedBox(height: 8),
               Text(
-                'Teléfono: ${group.patient.phone ?? 'Oculto por protección de datos'}',
+                'Teléfono: ${group.patient.phone ?? 'Pendiente mirar si mostrar tlfn o no'}',
               ),
               Text(
-                'Notas: ${group.patient.medicalNotes ?? 'Oculto por protección de datos'}',
+                'Notas: ${group.patient.medicalNotes ?? 'Aqui igual mejor no sobrecargar'}',
               ),
               const SizedBox(height: 4),
               Wrap(
